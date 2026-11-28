@@ -1,0 +1,40 @@
+#pragma code_page(65001)
+
+#include <windows.h>
+#include "resource.h"
+
+1 RT_MANIFEST "app.manifest"
+IDI_APP ICON "icon.ico"
+
+1 VERSIONINFO
+ FILEVERSION 1,0,2,0
+ PRODUCTVERSION 0,0,2,0
+ FILEFLAGSMASK 0x3fL
+#ifdef _DEBUG
+ FILEFLAGS 0x1L
+#else
+ FILEFLAGS 0x0L
+#endif
+ FILEOS 0x40004L
+ FILETYPE 0x1L
+ FILESUBTYPE 0x0L
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "080404B0"
+        BEGIN
+            VALUE "CompanyName", "JIN-CT"
+            VALUE "FileDescription", "倒计时壁纸控制工具"
+            VALUE "FileVersion", "1.0.2"
+            VALUE "InternalName", "WallpaperController"
+            VALUE "LegalCopyright", "Copyright (C) 2026 JIN-CT"
+            VALUE "OriginalFilename", "WallpaperController.exe"
+            VALUE "ProductName", "Countdown Wallpaper"
+            VALUE "ProductVersion", "1.0.2"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0804, 1200
+    END
+END

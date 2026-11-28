@@ -1,0 +1,13 @@
+/build/
+/dist/
+/dist-next/
+/screen-test.png
+/core_test_output/
+/config/
+/logs/
+/cache/
+/.vs/
+/.vscode/
+*.tmp
+*.part
+*.user
