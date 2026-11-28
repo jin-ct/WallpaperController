@@ -81,13 +81,23 @@ bool HttpGet(const std::wstring& url, std::vector<unsigned char>& body,
         return false;
     }
 
-    InternetHandle session(WinHttpOpen(
-        L"WallpaperController/1.0", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
-        WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0));
+    HINTERNET sessionHandle = WinHttpOpen(
+        L"WallpaperController/1.1", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
+        WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
+    if (!sessionHandle) {
+        // Automatic proxy mode is unavailable on Windows 7.
+        sessionHandle = WinHttpOpen(
+            L"WallpaperController/1.1", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY,
+            WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
+    }
+    InternetHandle session(sessionHandle);
     if (!session) {
         error = L"无法初始化 WinHTTP：" + std::to_wstring(GetLastError());
         return false;
     }
+    DWORD secureProtocols = WINHTTP_FLAG_SECURE_PROTOCOL_TLS1_2;
+    WinHttpSetOption(session.Get(), WINHTTP_OPTION_SECURE_PROTOCOLS,
+                     &secureProtocols, sizeof(secureProtocols));
     WinHttpSetTimeouts(session.Get(), 5000, 5000, 7000, 10000);
 
     InternetHandle connection(WinHttpConnect(session.Get(), host.c_str(), port, 0));

@@ -53,6 +53,10 @@ try {
 
     Write-Host "`n[2/4] 编译 Release..." -ForegroundColor Cyan
     Invoke-Checked $cmake @("--build", "--preset", "release") "Release 编译"
+    & (Join-Path $PSScriptRoot "check_win7_imports.ps1")
+    if ($LASTEXITCODE -ne 0) {
+        throw "Windows 7 兼容性检查失败，退出代码：$LASTEXITCODE"
+    }
 
     if (-not $SkipTests) {
         Write-Host "`n[3/4] 运行核心测试..." -ForegroundColor Cyan

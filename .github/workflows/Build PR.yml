@@ -34,6 +34,10 @@ jobs:
       - name: Build Release
         run: cmake --build --preset release
 
+      - name: Verify Windows 7 compatibility
+        shell: pwsh
+        run: ./tools/check_win7_imports.ps1
+
       - name: Run tests
         run: ctest --test-dir build -C Release --output-on-failure
 

@@ -38,6 +38,9 @@ target_compile_definitions(WallpaperController PRIVATE
     _UNICODE
     NOMINMAX
     WIN32_LEAN_AND_MEAN
+    WINVER=0x0601
+    _WIN32_WINNT=0x0601
+    NTDDI_VERSION=0x06010000
 )
 target_compile_options(WallpaperController PRIVATE
     /utf-8
@@ -65,7 +68,10 @@ target_link_libraries(WallpaperController PRIVATE
 )
 
 # The manifest is embedded by resources/app.rc. Avoid a second generated manifest.
-target_link_options(WallpaperController PRIVATE /MANIFEST:NO)
+target_link_options(WallpaperController PRIVATE
+    /MANIFEST:NO
+    /SUBSYSTEM:WINDOWS,6.01
+)
 
 set_target_properties(WallpaperController PROPERTIES
     OUTPUT_NAME "WallpaperController"
@@ -94,6 +100,9 @@ if(BUILD_TESTING)
         _UNICODE
         NOMINMAX
         WIN32_LEAN_AND_MEAN
+        WINVER=0x0601
+        _WIN32_WINNT=0x0601
+        NTDDI_VERSION=0x06010000
     )
     target_compile_options(WallpaperControllerCoreTests PRIVATE
         /utf-8
@@ -125,6 +134,9 @@ if(BUILD_TESTING)
         _UNICODE
         NOMINMAX
         WIN32_LEAN_AND_MEAN
+        WINVER=0x0601
+        _WIN32_WINNT=0x0601
+        NTDDI_VERSION=0x06010000
     )
     target_compile_options(WallpaperControllerNetworkSmoke PRIVATE
         /utf-8

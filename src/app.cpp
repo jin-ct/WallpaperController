@@ -33,6 +33,67 @@ namespace {
 using Gdiplus::Color;
 using Gdiplus::REAL;
 
+#ifndef WM_DPICHANGED
+#define WM_DPICHANGED 0x02E0
+#endif
+
+using GetDpiForWindowFunction = UINT(WINAPI*)(HWND);
+using GetDpiForSystemFunction = UINT(WINAPI*)();
+using AdjustWindowRectExForDpiFunction =
+    BOOL(WINAPI*)(LPRECT, DWORD, BOOL, DWORD, UINT);
+using SetProcessDpiAwarenessContextFunction = BOOL(WINAPI*)(HANDLE);
+
+UINT GetSystemDpiCompat() {
+    static const auto getDpiForSystem =
+        reinterpret_cast<GetDpiForSystemFunction>(GetProcAddress(
+            GetModuleHandleW(L"user32.dll"), "GetDpiForSystem"));
+    if (getDpiForSystem) {
+        return getDpiForSystem();
+    }
+    HDC dc = GetDC(nullptr);
+    const int dpi = dc ? GetDeviceCaps(dc, LOGPIXELSX) : 0;
+    if (dc) {
+        ReleaseDC(nullptr, dc);
+    }
+    return dpi > 0 ? static_cast<UINT>(dpi) : 96U;
+}
+
+UINT GetWindowDpiCompat(HWND window) {
+    static const auto getDpiForWindow =
+        reinterpret_cast<GetDpiForWindowFunction>(GetProcAddress(
+            GetModuleHandleW(L"user32.dll"), "GetDpiForWindow"));
+    if (getDpiForWindow) {
+        return getDpiForWindow(window);
+    }
+    return GetSystemDpiCompat();
+}
+
+bool AdjustWindowRectCompat(LPRECT rectangle, DWORD style, BOOL menu,
+                            DWORD extendedStyle, UINT dpi) {
+    static const auto adjustForDpi =
+        reinterpret_cast<AdjustWindowRectExForDpiFunction>(GetProcAddress(
+            GetModuleHandleW(L"user32.dll"), "AdjustWindowRectExForDpi"));
+    if (adjustForDpi) {
+        return adjustForDpi(rectangle, style, menu, extendedStyle, dpi) != FALSE;
+    }
+    return AdjustWindowRectEx(rectangle, style, menu, extendedStyle) != FALSE;
+}
+
+void EnableDpiAwarenessCompat() {
+    static const auto setDpiAwarenessContext =
+        reinterpret_cast<SetProcessDpiAwarenessContextFunction>(GetProcAddress(
+            GetModuleHandleW(L"user32.dll"),
+            "SetProcessDpiAwarenessContext"));
+    if (setDpiAwarenessContext) {
+        const auto perMonitorAwareV2 =
+            reinterpret_cast<HANDLE>(static_cast<INT_PTR>(-4));
+        if (setDpiAwarenessContext(perMonitorAwareV2)) {
+            return;
+        }
+    }
+    SetProcessDPIAware();
+}
+
 constexpr wchar_t kWindowClass[] = L"WallpaperController.MainWindow";
 constexpr wchar_t kWindowTitle[] = L"倒计时壁纸 " WC_APP_VERSION;
 constexpr wchar_t kSingleInstanceMutex[] =
@@ -333,9 +394,9 @@ bool Application::CreateMainWindow(bool startHidden) {
         return false;
     }
 
-    dpi_ = GetDpiForSystem();
+    dpi_ = GetSystemDpiCompat();
     RECT desired{0, 0, Scale(config_.windowWidth), Scale(config_.windowHeight)};
-    AdjustWindowRectExForDpi(&desired, WS_OVERLAPPEDWINDOW, FALSE, 0, dpi_);
+    AdjustWindowRectCompat(&desired, WS_OVERLAPPEDWINDOW, FALSE, 0, dpi_);
     int width = desired.right - desired.left;
     int height = desired.bottom - desired.top;
 
@@ -357,7 +418,7 @@ bool Application::CreateMainWindow(bool startHidden) {
         Logger::Instance().Exception(L"创建主窗口失败");
         return false;
     }
-    dpi_ = GetDpiForWindow(hwnd_);
+    dpi_ = GetWindowDpiCompat(hwnd_);
     RecreateFonts();
     CreateControls();
     SyncControlsFromConfig();
@@ -1164,10 +1225,10 @@ void Application::SaveConfiguration() {
         WINDOWPLACEMENT placement{};
         placement.length = sizeof(placement);
         RECT frameProbe{0, 0, 100, 100};
-        const UINT windowDpi = GetDpiForWindow(hwnd_);
+        const UINT windowDpi = GetWindowDpiCompat(hwnd_);
         if (GetWindowPlacement(hwnd_, &placement) &&
-            AdjustWindowRectExForDpi(&frameProbe, WS_OVERLAPPEDWINDOW, FALSE, 0,
-                                     windowDpi)) {
+            AdjustWindowRectCompat(&frameProbe, WS_OVERLAPPEDWINDOW, FALSE, 0,
+                                   windowDpi)) {
             const RECT& normal = placement.rcNormalPosition;
             const int frameWidth =
                 (frameProbe.right - frameProbe.left) - 100;
@@ -1763,8 +1824,8 @@ LRESULT Application::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam) {
     case WM_GETMINMAXINFO: {
         auto* info = reinterpret_cast<MINMAXINFO*>(lParam);
         RECT minimumWindow{0, 0, Scale(900), Scale(700)};
-        AdjustWindowRectExForDpi(&minimumWindow, WS_OVERLAPPEDWINDOW, FALSE, 0,
-                                 dpi_);
+        AdjustWindowRectCompat(&minimumWindow, WS_OVERLAPPEDWINDOW, FALSE, 0,
+                               dpi_);
         info->ptMinTrackSize.x = minimumWindow.right - minimumWindow.left;
         info->ptMinTrackSize.y = minimumWindow.bottom - minimumWindow.top;
         return 0;
@@ -1912,7 +1973,7 @@ int RunApplication(HINSTANCE instance, bool startHidden) {
     controls.dwSize = sizeof(controls);
     controls.dwICC = ICC_WIN95_CLASSES | ICC_DATE_CLASSES | ICC_STANDARD_CLASSES;
     InitCommonControlsEx(&controls);
-    SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+    EnableDpiAwarenessCompat();
     SetCurrentProcessExplicitAppUserModelID(L"WallpaperController.Desktop");
 
     HANDLE mutex = CreateMutexW(nullptr, TRUE, kSingleInstanceMutex);
