@@ -10,6 +10,11 @@
 ![image-2](docs/assets/image-2.png)
 ![image-3](docs/assets/image-3.png)
 
+## 下载
+
+- 前往<a href="WallpaperController/releases" target="_blank">Release 页面</a>下载
+- 支持 Windows 7 SP1 x64 及更高版本
+
 ## 使用
 
 1. 在“轮换”页选择包含倒计时图片的文件夹，并设置目标日期。
@@ -65,11 +70,6 @@ build/bin/Release/WallpaperController.exe
 ```
 
 运行时使用 Windows 自带组件和静态 MSVC 运行库，不需要额外 DLL。
-
-## 系统兼容性
-
-- 支持 Windows 7 SP1 x64 及更高版本
-- Windows 7 使用唯一文件名的 24 位 BMP 输出，避免系统因同一路径而拒绝刷新壁纸。
 
 运行核心测试：
 
