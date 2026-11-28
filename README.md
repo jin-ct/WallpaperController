@@ -12,7 +12,7 @@
 
 ## 下载
 
-- 前往<a href="WallpaperController/releases" target="_blank">Release 页面</a>下载
+- 前往<a href="../../releases" target="_blank">Release 页面</a>下载
 - 支持 Windows 7 SP1 x64 及更高版本
 
 ## 使用
