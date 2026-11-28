@@ -60,8 +60,9 @@ void MoveLegacyFiles(const std::filesystem::path& root,
             } else {
                 MoveFileIfTargetMissing(path, layout.cacheDirectory / filename);
             }
-        } else if (filename == L"wallpaper_output.png") {
-            MoveFileIfTargetMissing(path, layout.wallpaperOutputFile);
+        } else if (filename == L"wallpaper_output.png" ||
+                   filename == L"wallpaper_output.bmp") {
+            MoveFileIfTargetMissing(path, layout.cacheDirectory / filename);
         }
     }
 }
@@ -75,9 +76,10 @@ std::filesystem::path FindLatestWallpaperOutput(
          end;
          !error && iterator != end; iterator.increment(error)) {
         const auto path = iterator->path();
+        const auto extension = path.extension().wstring();
         if (!iterator->is_regular_file(error) || error ||
             !StartsWithWallpaperOutput(path) ||
-            path.extension() != L".png") {
+            (extension != L".png" && extension != L".bmp")) {
             continue;
         }
         const auto modified = iterator->last_write_time(error);
@@ -101,7 +103,7 @@ bool PrepareDataLayout(const std::filesystem::path& rootDirectory,
     layout.configFile = layout.configDirectory / L"config.json";
     layout.logFile = layout.logsDirectory / L"wallpaper_controller.log";
     layout.wallpaperOutputFile =
-        layout.cacheDirectory / L"wallpaper_output.png";
+        layout.cacheDirectory / L"wallpaper_output.bmp";
 
     if (!EnsureDirectory(layout.configDirectory) ||
         !EnsureDirectory(layout.logsDirectory) ||
@@ -134,6 +136,19 @@ std::wstring FindLatestBingCache(
         }
     }
     return latest.wstring();
+}
+
+std::filesystem::path MakeNewWallpaperOutputPath(
+    const std::filesystem::path& cacheDirectory) {
+    SYSTEMTIME now{};
+    GetLocalTime(&now);
+    wchar_t filename[128]{};
+    swprintf_s(filename,
+               L"wallpaper_output_%04u%02u%02u_%02u%02u%02u_%llu.bmp",
+               now.wYear, now.wMonth, now.wDay, now.wHour, now.wMinute,
+               now.wSecond,
+               static_cast<unsigned long long>(GetTickCount64()));
+    return cacheDirectory / filename;
 }
 
 void CleanupCacheDirectory(const std::filesystem::path& cacheDirectory,

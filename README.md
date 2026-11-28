@@ -69,8 +69,7 @@ build/bin/Release/WallpaperController.exe
 ## 系统兼容性
 
 - 支持 Windows 7 SP1 x64 及更高版本
-- Windows 7 使用系统 DPI 感知模式；新版 DPI API 会动态加载并在不可用时自动回退。
-- Windows 7 访问必应接口需要系统已启用 TLS 1.2，建议安装全部系统更新。
+- Windows 7 使用唯一文件名的 24 位 BMP 输出，避免系统因同一路径而拒绝刷新壁纸。
 
 运行核心测试：
 

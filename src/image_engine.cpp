@@ -386,7 +386,7 @@ void DrawPlaceholder(Graphics& graphics, int width, int height,
                         panel, &format, &textBrush);
 }
 
-int GetPngEncoderClsid(CLSID& clsid) {
+int GetEncoderClsid(const wchar_t* mimeType, CLSID& clsid) {
     UINT count = 0;
     UINT bytes = 0;
     Gdiplus::GetImageEncodersSize(&count, &bytes);
@@ -400,7 +400,7 @@ int GetPngEncoderClsid(CLSID& clsid) {
         return -1;
     }
     for (UINT i = 0; i < count; ++i) {
-        if (wcscmp(encoders[i].MimeType, L"image/png") == 0) {
+        if (wcscmp(encoders[i].MimeType, mimeType) == 0) {
             clsid = encoders[i].Clsid;
             return static_cast<int>(i);
         }
@@ -529,7 +529,7 @@ std::unique_ptr<Bitmap> ImageRenderer::Render(const AppConfig& config, int width
 
 bool SavePng(Bitmap& bitmap, const std::wstring& path, std::wstring& error) {
     CLSID encoder{};
-    if (GetPngEncoderClsid(encoder) < 0) {
+    if (GetEncoderClsid(L"image/png", encoder) < 0) {
         error = L"系统中没有可用的 PNG 编码器";
         return false;
     }
@@ -549,10 +549,51 @@ bool SavePng(Bitmap& bitmap, const std::wstring& path, std::wstring& error) {
     return true;
 }
 
+bool SaveBmp(Bitmap& bitmap, const std::wstring& path, std::wstring& error) {
+    CLSID encoder{};
+    if (GetEncoderClsid(L"image/bmp", encoder) < 0) {
+        error = L"系统中没有可用的 BMP 编码器";
+        return false;
+    }
+
+    Bitmap compatible(
+        static_cast<INT>(bitmap.GetWidth()),
+        static_cast<INT>(bitmap.GetHeight()), PixelFormat24bppRGB);
+    if (compatible.GetLastStatus() != Gdiplus::Ok) {
+        error = L"无法创建 BMP 壁纸画布";
+        return false;
+    }
+    {
+        Graphics graphics(&compatible);
+        graphics.SetCompositingMode(Gdiplus::CompositingModeSourceCopy);
+        graphics.SetInterpolationMode(
+            Gdiplus::InterpolationModeHighQualityBicubic);
+        graphics.DrawImage(&bitmap, 0, 0, compatible.GetWidth(),
+                           compatible.GetHeight());
+        graphics.Flush();
+    }
+
+    const auto temporary = path + L".tmp";
+    std::error_code ignore;
+    std::filesystem::remove(temporary, ignore);
+    if (compatible.Save(temporary.c_str(), &encoder, nullptr) !=
+        Gdiplus::Ok) {
+        error = L"生成 BMP 壁纸失败";
+        return false;
+    }
+    if (!MoveFileExW(temporary.c_str(), path.c_str(),
+                     MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
+        error = L"替换 BMP 壁纸文件失败，Win32 错误：" +
+                std::to_wstring(GetLastError());
+        return false;
+    }
+    return true;
+}
+
 bool ApplyDesktopWallpaper(const std::wstring& path, std::wstring& error) {
     HKEY key = nullptr;
     if (RegOpenKeyExW(HKEY_CURRENT_USER, L"Control Panel\\Desktop", 0,
-                      KEY_SET_VALUE, &key) == ERROR_SUCCESS) {
+                      KEY_QUERY_VALUE | KEY_SET_VALUE, &key) == ERROR_SUCCESS) {
         const wchar_t style[] = L"10";
         const wchar_t tile[] = L"0";
         RegSetValueExW(key, L"WallpaperStyle", 0, REG_SZ,
@@ -561,14 +602,46 @@ bool ApplyDesktopWallpaper(const std::wstring& path, std::wstring& error) {
         RegSetValueExW(key, L"TileWallpaper", 0, REG_SZ,
                        reinterpret_cast<const BYTE*>(tile),
                        static_cast<DWORD>(sizeof(tile)));
-        RegCloseKey(key);
     }
-    if (!SystemParametersInfoW(SPI_SETDESKWALLPAPER, 0,
-                               const_cast<wchar_t*>(path.c_str()),
-                               SPIF_UPDATEINIFILE | SPIF_SENDCHANGE)) {
-        error = L"系统拒绝更新壁纸，Win32 错误：" +
-                std::to_wstring(GetLastError());
-        return false;
+    const BOOL updated = SystemParametersInfoW(
+        SPI_SETDESKWALLPAPER, 0, const_cast<wchar_t*>(path.c_str()),
+        SPIF_UPDATEINIFILE | SPIF_SENDCHANGE);
+    const DWORD win32Error = updated ? ERROR_SUCCESS : GetLastError();
+    if (!updated) {
+        bool registryMatches = false;
+        if (key) {
+            RegSetValueExW(
+                key, L"Wallpaper", 0, REG_SZ,
+                reinterpret_cast<const BYTE*>(path.c_str()),
+                static_cast<DWORD>((path.size() + 1) * sizeof(wchar_t)));
+            std::wstring currentPath(32768, L'\0');
+            DWORD type = REG_SZ;
+            DWORD bytes = static_cast<DWORD>(
+                currentPath.size() * sizeof(wchar_t));
+            if (RegQueryValueExW(
+                    key, L"Wallpaper", nullptr, &type,
+                    reinterpret_cast<BYTE*>(currentPath.data()), &bytes) ==
+                ERROR_SUCCESS) {
+                currentPath.resize((bytes / sizeof(wchar_t)) -
+                                   (bytes >= sizeof(wchar_t) ? 1 : 0));
+                registryMatches =
+                    _wcsicmp(currentPath.c_str(), path.c_str()) == 0;
+            }
+        }
+        if (!registryMatches) {
+            if (key) {
+                RegCloseKey(key);
+            }
+            error = L"系统拒绝更新壁纸，Win32 错误：" +
+                    std::to_wstring(win32Error);
+            return false;
+        }
+        DWORD_PTR ignored = 0;
+        SendMessageTimeoutW(HWND_BROADCAST, WM_SETTINGCHANGE, 0, 0,
+                            SMTO_ABORTIFHUNG, 5000, &ignored);
+    }
+    if (key) {
+        RegCloseKey(key);
     }
     return true;
 }

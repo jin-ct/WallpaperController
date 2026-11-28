@@ -118,6 +118,7 @@ void TestRendering(const std::filesystem::path& root) {
     const auto backgroundPath = root / L"background.png";
     const auto foregroundPath = root / L"foreground.png";
     const auto outputPath = root / L"composed.png";
+    const auto bitmapOutputPath = root / L"composed.bmp";
     const auto reflectionPath = root / L"reflection.png";
 
     Bitmap background(1600, 900, PixelFormat32bppARGB);
@@ -174,6 +175,13 @@ void TestRendering(const std::filesystem::path& root) {
               "Rendered bitmap should not be blank");
         Check(wc::SavePng(*result, outputPath.wstring(), error),
               "Composed preview PNG should save");
+        Check(wc::SaveBmp(*result, bitmapOutputPath.wstring(), error),
+              "Windows 7 wallpaper BMP should save");
+        std::ifstream bitmapStream(bitmapOutputPath, std::ios::binary);
+        char bitmapSignature[2]{};
+        bitmapStream.read(bitmapSignature, 2);
+        Check(bitmapSignature[0] == 'B' && bitmapSignature[1] == 'M',
+              "Wallpaper output should be a valid BMP file");
     }
 
     renderer.ClearForeground();
@@ -294,7 +302,7 @@ void TestStorageLayout(const std::filesystem::path& root) {
     const auto obsoleteWallpaper =
         layout.cacheDirectory / L"wallpaper_output_old.png";
     const auto latestWallpaper =
-        layout.cacheDirectory / L"wallpaper_output_new.png";
+        layout.cacheDirectory / L"wallpaper_output_new.bmp";
     TouchFile(obsoleteWallpaper);
     TouchFile(latestWallpaper);
     std::filesystem::last_write_time(

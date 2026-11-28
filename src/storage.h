@@ -19,6 +19,8 @@ bool PrepareDataLayout(const std::filesystem::path& rootDirectory,
                        DataLayout& layout, std::wstring& error);
 std::wstring FindLatestBingCache(
     const std::filesystem::path& cacheDirectory);
+std::filesystem::path MakeNewWallpaperOutputPath(
+    const std::filesystem::path& cacheDirectory);
 void CleanupCacheDirectory(const std::filesystem::path& cacheDirectory,
                            const std::filesystem::path& keepBingCache);
 

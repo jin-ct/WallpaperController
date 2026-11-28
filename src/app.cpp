@@ -1191,7 +1191,8 @@ void Application::ApplyWallpaper(bool userInitiated) {
         return;
     }
     std::wstring error;
-    if (!SavePng(*image, outputPath_, error) ||
+    outputPath_ = MakeNewWallpaperOutputPath(cacheDirectory_).wstring();
+    if (!SaveBmp(*image, outputPath_, error) ||
         !ApplyDesktopWallpaper(outputPath_, error)) {
         Logger::Instance().Error(error);
         if (userInitiated) {
@@ -1206,6 +1207,7 @@ void Application::ApplyWallpaper(bool userInitiated) {
                      FormatResolution(screenWidth, screenHeight);
     Logger::Instance().Info(L"已应用壁纸：" + match_.path + L"；输出：" +
                             outputPath_);
+    CleanupCacheDirectory(cacheDirectory_, bingCachePath_);
     ShowTrayBalloon(L"壁纸已应用",
                     L"已匹配倒计时 " +
                         std::to_wstring(std::max(0, DaysUntilIsoDate(config_.targetDate))) +

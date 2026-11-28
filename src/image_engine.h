@@ -37,6 +37,8 @@ std::unique_ptr<Gdiplus::Bitmap> LoadImage(const std::wstring& path,
                                            std::wstring& error);
 bool SavePng(Gdiplus::Bitmap& bitmap, const std::wstring& path,
              std::wstring& error);
+bool SaveBmp(Gdiplus::Bitmap& bitmap, const std::wstring& path,
+             std::wstring& error);
 bool ApplyDesktopWallpaper(const std::wstring& path, std::wstring& error);
 void PrimaryScreenSize(int& width, int& height);
 
