@@ -90,3 +90,5 @@ ctest --test-dir build -C Release --output-on-failure
 
 - `Build`：每次分支推送时构建 Release 并上传程序；推送标签时额外创建草稿 Release，并以 `WallpaperController-<tag>.exe` 附加构建程序。
 - `Build PR`：拉取请求打开、更新或重新打开时构建并测试，同时上传 PR 构建产物。
+
+两个工作流固定使用 `windows-2022` 镜像，以确保 CMake 的 `Visual Studio 17 2022` 生成器始终可用。
