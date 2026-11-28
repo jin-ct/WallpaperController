@@ -21,20 +21,6 @@
 7. 勾选“随 Windows 启动”后，程序以隐藏窗口方式启动并在启动时应用当天壁纸。
 8. 首次启动使用最小窗口高度，之后拖动调整的窗口尺寸会被记住。
 
-配置、日志和缓存分别保存在 EXE 同目录下的独立文件夹：
-
-```text
-config/
-  config.json
-logs/
-  wallpaper_controller.log
-cache/
-  wallpaper_output.png
-  bing_cache_YYYYMMDD_HHMMSS_*.jpg
-```
-
-旧版本放在程序根目录的配置、日志和缓存会在启动时自动迁移。缓存目录会保留当前必应图片和最新输出壁纸，并清理不再使用的历史缓存与临时文件。
-
 ## 匹配规则
 
 - 阿拉伯数字按连续数字整体读取。例如 `2026-12-31_23.jpg` 中的 `23` 会匹配倒计时 23 天。
@@ -85,10 +71,3 @@ build/bin/Release/WallpaperController.exe
 ```powershell
 ctest --test-dir build -C Release --output-on-failure
 ```
-
-## 持续集成
-
-- `Build`：每次分支推送时构建 Release 并上传程序；推送标签时额外创建草稿 Release，并以 `WallpaperController-<tag>.exe` 附加构建程序。
-- `Build PR`：拉取请求打开、更新或重新打开时构建并测试，同时上传 PR 构建产物。
-
-两个工作流固定使用 `windows-2022` 镜像，以确保 CMake 的 `Visual Studio 17 2022` 生成器始终可用。
