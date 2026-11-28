@@ -1,0 +1,46 @@
+name: Build PR
+
+on:
+  pull_request:
+    branches:
+      - main
+    types:
+      - opened
+      - synchronize
+      - reopened
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Windows PR Build
+    runs-on: windows-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - name: Configure
+        run: cmake --preset vs2022-x64
+
+      - name: Build Release
+        run: cmake --build --preset release
+
+      - name: Run tests
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: Upload PR build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: WallpaperController-PR-${{ github.event.pull_request.number }}
+          path: build/bin/Release/WallpaperController.exe
+          if-no-files-found: error
+          retention-days: 14

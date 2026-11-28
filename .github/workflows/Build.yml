@@ -1,0 +1,65 @@
+name: Build
+
+on:
+  push:
+    branches:
+      - "**"
+    tags:
+      - "*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Windows Release
+    runs-on: windows-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake --preset vs2022-x64
+
+      - name: Build Release
+        run: cmake --build --preset release
+
+      - name: Run tests
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: Prepare release asset
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force release | Out-Null
+          $safeTag = '${{ github.ref_name }}' -replace '[^A-Za-z0-9._-]', '-'
+          Copy-Item `
+            -LiteralPath "build/bin/Release/WallpaperController.exe" `
+            -Destination "release/WallpaperController-$safeTag.exe"
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: WallpaperController-${{ github.sha }}
+          path: build/bin/Release/WallpaperController.exe
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Create draft release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: ${{ github.ref_name }}
+          draft: true
+          prerelease: false
+          generate_release_notes: true
+          files: release/*.exe
+          fail_on_unmatched_files: true

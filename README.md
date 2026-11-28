@@ -4,11 +4,11 @@
 
 本项目使用DeepSeek-V4-flash + Codex生成。
 
-## 截图
+## 应用截图
 
-![image-1](docs\assets\image-1.png)![image-2](docs\assets\image-2.png)
-
-![image-3](docs\assets\image-3.png)
+![image-1](docs/assets/image-1.png)
+![image-2](docs/assets/image-2.png)
+![image-3](docs/assets/image-3.png)
 
 ## 使用
 
@@ -86,4 +86,7 @@ build/bin/Release/WallpaperController.exe
 ctest --test-dir build -C Release --output-on-failure
 ```
 
-## 
+## 持续集成
+
+- `Build`：每次分支推送时构建 Release 并上传程序；推送标签时额外创建草稿 Release，并以 `WallpaperController-<tag>.exe` 附加构建程序。
+- `Build PR`：拉取请求打开、更新或重新打开时构建并测试，同时上传 PR 构建产物。
